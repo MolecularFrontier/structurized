@@ -94,6 +94,7 @@ final class McpChemistryTools {
     private final SelectionAiService selections;
     private final SimilarityClusteringAiService clusterings;
     private final DecompositionAiService decompositions;
+    private final QueryMcpTools queryTools = new QueryMcpTools();
     private final CompactStructureRenderer compactRenderer = new CompactStructureRenderer();
     private final Map<String, ToolHandler> handlers = new LinkedHashMap<>();
     private final List<McpToolDefinition> tools;
@@ -229,6 +230,9 @@ final class McpChemistryTools {
 
     private List<McpToolDefinition> registerTools() {
         List<McpToolDefinition> result = new ArrayList<>();
+        for (McpToolDefinition tool : queryTools.definitions()) {
+            add(result, tool.name(), tool.description(), tool.inputSchema(), args -> queryTools.call(tool.name(), args));
+        }
         add(result, "open_mmp_artifact",
                 "Opens an existing SQLite MMP analytics artifact read-only and returns a session handle.",
                 schema(required("path"),
@@ -285,7 +289,7 @@ final class McpChemistryTools {
                 prop("artifact_id", "string", "Artifact ID returned by a file-output tool.")),
                 args -> artifacts.getArtifact(requiredString(args, "artifact_id")));
         add(result, "get_structurized_tool_guide", "Returns concise workflow and semantics guidance for using Structurized MCP tools.", schema(
-                prop("topic", "string", "overview, payload_hygiene, prism_workflow, report_workflow, clustering_workflow, mmp_graph_workflow, scaffold_sar_workflow, decomposition_rules, or artifact_output.")),
+                prop("topic", "string", "overview, query_workflow, payload_hygiene, prism_workflow, report_workflow, clustering_workflow, mmp_graph_workflow, scaffold_sar_workflow, decomposition_rules, or artifact_output.")),
                 this::toolGuide);
         add(result, "get_repository_info", "Returns metadata for one repository.", schema(required("repository_id"), prop("repository_id", "string", "Repository ID.")),
                 args -> repository(requiredString(args, "repository_id")));
@@ -1284,12 +1288,17 @@ final class McpChemistryTools {
         String topic = optionalString(args, "topic", "overview");
         String normalized = topic == null || topic.isBlank() ? "overview" : topic.trim().toLowerCase();
         return new ToolGuide(normalized, switch (normalized) {
+            case "query_workflow" -> """
+                    Create advanced queries with create_query using SMILES/SMARTS plus typed atom_constraints/bond_constraints. Input atom order is zero-based SMILES atom-token order, never character offsets. Inspect effective predicates and graph restrictions with inspect_query. Edit the latest revision with edit_query using its returned refs; each successful edit invalidates refs for future revisions but old revisions remain inspectable. Test positive/negative concrete SMILES with test_query before searching. All element, substitution, ring, aromaticity, and stereo semantics are compiled into the fragment IDCode; SMARTS unresolved-feature warnings are errors. Recursive SMARTS, bridges, and disconnected queries are deferred.
+                    For Hyperspace use its --workbench MCP mode: wb_workspace_state, then wb_query_create with format:idcode, structure:portable_query.idcode, fragment:true, and current expectedRevision. Use the returned Hyperspace query ID for wb_query_test and wb_search_substructure. Copy IDCodes verbatim; do not translate through SMILES/SMARTS or forward Structurized session query IDs. Keep search limits and overlapping family counts explicit; concrete products require bounded wb_search_expand. Portable documents may be re-imported with create_query input:{format:portable,document:...}; fresh references are returned. Larger than 64 atoms exceeds the current Hyperspace workbench backend limit.
+                    """;
             case "overview" -> """
                     # Structurized MCP Guide
                     Start compact: use counts, summaries, selections, and endpoint aggregations before requesting row-level detail.
                     Main flow: open_prism_snapshot -> describe_prism_snapshot -> create_prism_column_row_set -> summarize_prism_row_set_by_columns, mine_prism_mmp_graph, or mine_prism_similarity_graph -> analyze_prism_graph/inspect_prism_graph_neighborhood for session-native analysis. Use materialize_prism_row_set only when a standalone chemistry repository is required; search_substructure(create_selection:true) -> combine_selections when needed -> summarize_selection_by_endpoint, evaluate_decomposition(selection_id), or export_selection_table; create_decomposition_config -> evaluate_decomposition -> get_decomposition_fragment_histogram.
                     For report-ready desirability coloring, define_prism_endpoint_score materializes a normal numeric score column. Export a new analysis snapshot with export_prism_snapshot when scores and runtime row sets should be shared or archived.
                     Use output_target:file for large drill-downs and list_artifacts/get_artifact_info to recover artifact paths. Use topic:mmp_graph_workflow and topic:scaffold_sar_workflow for graph and scaffold SAR strategies.
+                    Use topic:query_workflow for native OCL query authoring, positive/negative example tests, and lossless Hyperspace handoff.
                     """;
             case "payload_hygiene" -> """
                     # Payload Hygiene

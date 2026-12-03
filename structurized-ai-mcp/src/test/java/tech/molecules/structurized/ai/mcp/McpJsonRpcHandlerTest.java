@@ -68,7 +68,11 @@ class McpJsonRpcHandlerTest {
         JsonNode response = call(handler, "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/list\",\"params\":{}}");
         JsonNode tools = response.at("/result/tools");
 
-        assertEquals(104, tools.size());
+        assertEquals(108, tools.size());
+        assertTrue(hasTool(tools, "create_query"));
+        assertTrue(hasTool(tools, "inspect_query"));
+        assertTrue(hasTool(tools, "edit_query"));
+        assertTrue(hasTool(tools, "test_query"));
         assertTrue(hasTool(tools, "register_structure"));
         assertTrue(hasTool(tools, "inspect_structure"));
         assertTrue(hasTool(tools, "list_artifacts"));

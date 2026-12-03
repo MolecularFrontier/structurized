@@ -70,6 +70,7 @@ Notes
 - Addressable AI molecular graph inspection lives in `structurized-ai-core`
 - Prism subject sets can be materialized into AI chemistry repositories via `structurized-ai-prism`
 - The stdio MCP adapter for those operations lives in `structurized-ai-mcp`
+- Native query authoring (`create_query`, `inspect_query`, `edit_query`, `test_query`) and lossless Hyperspace handoff: [query workflow](docs/QUERY_AUTHORING.md)
 - Main pairwise engine: `tech.molecules.structurized.transforms.TransformationSplitter`
 - Scaffold-mode entry point: `tech.molecules.structurized.scaffolds.ScaffoldAnalyzer`
 - Scaffold discovery entry point: `tech.molecules.structurized.scaffolds.ScaffoldDiscoveryEngine`
